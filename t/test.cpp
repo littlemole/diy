@@ -48,7 +48,7 @@ public:
 
 	int invocation_count = 0;
 
-	TestController() {}
+//	TestController() {}
 
 	TestController(std::shared_ptr<Logger> logger)
 		: logger_(logger)
@@ -86,8 +86,6 @@ public:
 private:
 	std::shared_ptr<TestController> controller_;
 };
-
-//DIY_DEFINE_CONTEXT()
 
 
 diy::singleton<MyApp(TestController)> MyAppComponent;

@@ -14,6 +14,7 @@
 #include <typeindex>
 #include <type_traits>
 #include <exception>
+#include <meta>
 
 namespace diy  {
 
@@ -142,6 +143,49 @@ namespace detection {
     template<class T, class IFace, class Signature, int I = 0, class ... Args>
     void deduce_singleton(Context& ctx);
 
+    template<class T, class R = void>  
+    struct enable_if_type { typedef R type; };
+
+    template<class T, class Enable = void>
+    struct has_inject_as_t
+    {
+        constexpr static bool value = false;
+    };
+
+    template<class T>
+    struct has_inject_as_t<T,typename enable_if_type<typename T::inject_as_t>::type>
+    {
+        constexpr static bool value = true;
+    };
+
+
+    template<class T>
+    struct CombinatorResult
+    {
+        typedef T type;
+    };
+
+    template<class T,int I,std::meta::info M, class ... Args>
+    struct Combinator 
+    {
+        constexpr static auto combine()
+        {
+            static constexpr auto params{std::define_static_array(std::meta::parameters_of(M))};
+
+            constexpr auto size = params.size();
+            if constexpr ( I < size )
+            {
+                constexpr auto pt = std::meta::type_of(params[I]);
+                typedef typename [: pt :] p_type;
+                return Combinator<T,I+1,M,Args...,typename p_type::element_type>::combine();
+            }
+            else
+            {
+                return CombinatorResult<T(Args...)>{};
+            }
+        }
+    };
+    
 } // end namespace detection
 
 
@@ -251,7 +295,10 @@ public:
      {
          if(!singleton_)
          {
-             singleton_ = std::make_shared<R>( ctx.resolve<typename std::remove_reference<Args>::type>() ...);
+             if constexpr( !std::is_abstract_v<R> )
+             {
+                 singleton_ = std::make_shared<R>( ctx.resolve<typename std::remove_reference<Args>::type>() ...);
+             }
          }
          return std::any(singleton_);
      }
@@ -355,7 +402,30 @@ std::shared_ptr<T> Context::resolve(Context& ctx)
                 return std::any_cast<std::shared_ptr<T>>(a);
             }
         }
+        else
+        {        
+            constexpr auto mctx{std::meta::access_context::unchecked()};
+            static constexpr auto members{std::define_static_array(std::meta::members_of(^^T, mctx))};
+//            constexpr auto size = members.size();
 
+            template for( constexpr auto member : members ) 
+            {
+                if constexpr( 
+                    std::meta::is_constructor(member) &&
+                    !std::meta::is_copy_constructor(member) &&
+                    !std::meta::is_move_constructor(member) 
+                )
+                {
+                    constexpr auto ct = detection::Combinator<T,0,member>::combine();
+                    typedef typename decltype(ct)::type mytype;
+                    register_singleton<mytype>();
+                    auto& p = providers_[ti];
+                    auto a = p->create(ctx);
+                    return std::any_cast<std::shared_ptr<T>>(a);
+                }
+            }
+            
+        }
         throw ContextEx();
     }
 

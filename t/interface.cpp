@@ -57,7 +57,7 @@ public:
     }
 };
 
-diy::singleton<Logger()>::as<ILogger> LoggerComponent;
+diy::singleton<Logger()>::as<ILogger&> LoggerComponent;
 
 
 
@@ -78,7 +78,7 @@ public:
 
 	int invocation_count = 0;
 
-	TestController() {}
+//	TestController() {}
 
 	TestController(std::shared_ptr<ILogger> logger)
 		: logger_(logger)
@@ -104,7 +104,7 @@ private:
 
 
 
-diy::singleton<TestController(ILogger&)>::as<IController&> TestControllerComponent;
+diy::singleton<TestController(ILogger)>::as<IController> TestControllerComponent;
 
 class MyApp
 {
@@ -125,7 +125,7 @@ private:
 //DIY_DEFINE_CONTEXT()
 
 
-diy::singleton<MyApp(IController&)> MyAppComponent;
+diy::singleton<MyApp(IController)> MyAppComponent;
 
 TEST_F(InterfaceTest, InterfaceBasedDI)
 {
@@ -154,7 +154,6 @@ TEST_F(InterfaceTest, InterfaceBasedDI)
 	EXPECT_EQ(2, l->ic());
 	EXPECT_STREQ("value:42value:43", l->buf().c_str());
 }
-
 
 int main(int argc, char **argv)
 {

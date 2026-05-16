@@ -18,9 +18,9 @@ option(WITH_TEST "run tests (default:on)" ON)
 # c++ std
 ############################################
 
-set(CMAKE_CXX_STANDARD 20)
-set(CMAKE_CXX_STANDARD_REQUIRED ON)
-set(CMAKE_CXX_EXTENSIONS OFF)
+#set(CMAKE_CXX_STANDARD 20)
+#set(CMAKE_CXX_STANDARD_REQUIRED ON)
+#set(CMAKE_CXX_EXTENSIONS OFF)
 
 
 ############################################
@@ -47,7 +47,7 @@ if(WIN32)
     set(LIBS ${GTEST_LIBRARIES} ${STDLIB}  )
 
 else()
-    set(FLAGS "-Wall -Wextra")
+    set(FLAGS "-std=c++26 --reflection -Wall -Wextra -fconcepts-diagnostics-depth=2")
 
     if ("${CMAKE_CXX_COMPILER_ID}" STREQUAL "Clang")
         set(STDLIB "c++abi")
@@ -99,7 +99,7 @@ endif()
 
 
 message("+++++++++++++++++")
-message("BUILDFLAGS: ${FLAGS}")
+message("BUILDFLAGS: ${CMAKE_CXX_FLAGS}")
 message("LIBS: ${LIBS}")
 message("LDFLAGS: ${LINKER_FLAGS}")
 message("+++++++++++++++++")
@@ -139,6 +139,7 @@ add_executable(static_test t/test_static.cpp)
 add_executable(iface_test t/interface.cpp)
 add_executable(iface_static_test t/interface_static.cpp)
 add_executable(value_test t/value.cpp)
+add_executable(reflection_test t/test_reflection.cpp)
 
 ############################################
 # libs for tests
@@ -150,6 +151,7 @@ target_link_libraries(static_test ${LIBS} ${OSLIBS} )
 target_link_libraries(iface_test ${LIBS} ${OSLIBS} )
 target_link_libraries(iface_static_test ${LIBS} ${OSLIBS} )
 target_link_libraries(value_test ${LIBS} ${OSLIBS} )
+target_link_libraries(reflection_test ${LIBS} ${OSLIBS} )
 
 ############################################
 # run tests
@@ -161,6 +163,7 @@ add_test(NAME StaticTest COMMAND static_test)
 add_test(NAME IFaceTest COMMAND iface_test)
 add_test(NAME IFaceStaticTest COMMAND iface_static_test)
 add_test(NAME ValueTest COMMAND value_test)
+add_test(NAME ReflectionTest COMMAND reflection_test)
 
 endif()
 
